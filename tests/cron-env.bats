@@ -3,13 +3,19 @@
 # Cron jobs must receive the container environment, whatever .env contains.
 # Set ERAMBA_CRON_TEST_IMAGE to test against a local image instead of pulling.
 
+setup_file() {
+  local image="${ERAMBA_CRON_TEST_IMAGE:-ghcr.io/eramba/eramba:latest}"
+  # Pull once here, so pull progress never ends up in a test's output.
+  docker image inspect "$image" >/dev/null 2>&1 || docker pull --quiet "$image" >/dev/null
+}
+
 setup() {
   REPOSITORY_ROOT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
   IMAGE="${ERAMBA_CRON_TEST_IMAGE:-ghcr.io/eramba/eramba:latest}"
 }
 
 run_in_cron_container() {
-  docker run --rm --network none \
+  docker run --rm --pull never --network none \
     --entrypoint /docker-cron-entrypoint.sh \
     -v "$REPOSITORY_ROOT/docker-cron-entrypoint.sh:/docker-cron-entrypoint.sh:ro" \
     -v "$REPOSITORY_ROOT/crontab/crontab:/etc/cron.d/eramba-crontab:ro" \
