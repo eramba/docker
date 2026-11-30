@@ -117,6 +117,7 @@ services:
   triggers_caddy:
     image: ghcr.io/eramba/eramba-triggers:latest
     container_name: triggers_caddy
+    restart: unless-stopped
     entrypoint:
       - /app/iptables-entrypoint.sh
     volumes:
@@ -166,6 +167,7 @@ services:
       start_period: 10s
   public_proxy:
     container_name: public_proxy
+    restart: unless-stopped
     image: caddy:2.8-alpine
     ports:
       - 8443:443
