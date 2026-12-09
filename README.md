@@ -1,4 +1,4 @@
-Welcome to eramba's official Github account, for Docker installs please review our website Learning Platform ([eramba.org](https://www.eramba.org/learning/courses/12/episodes/274)) under Docker Install.
+This repository holds the Docker Compose files to run eramba (Community and Enterprise) on a Linux host. Follow the [Docker installation guide](https://www.eramba.org/learning/courses/12/episodes/274) on eramba.org to install and update eramba. This README covers topics the guide links to.
 
 The bundled files in `apache/ssl/` are a branded local development certificate intended only for local or simple demo installs. It is signed by a local development CA and will only be trusted on machines where that CA has been installed. Replace it with your own CA-issued certificate and private key for any real deployment.
 
@@ -8,13 +8,36 @@ eramba runs on Linux. On Windows, use Docker Desktop with WSL 2 and clone this r
 
 If eramba already runs from a Windows drive: stop it with `docker compose down` (without `--volumes`), clone the repository inside WSL into a folder with the same name, copy your `.env` there and start it again. The same folder name keeps the same Compose project, so your data volumes are reused.
 
+## MCP and secrets
+
 Eramba and its MCP endpoint share the `PUBLIC_ADDRESS` origin. With the default configuration the application is available at `https://localhost:8443` and MCP at `https://localhost:8443/mcp`; issuer, resource, metadata, and OpenAPI URLs are derived automatically. Do not add separate public MCP URL variables.
 
 Before starting a real deployment, replace `OAUTH2_INTROSPECTION_CLIENT_SECRET` in `.env` with a unique random secret. `ERAMBA_MCP_IMAGE_TAG` defaults to the latest MCP image and can be pinned when required.
 
+## Updating these files
+
+The update procedures in the installation guide update eramba itself. They do not update the files in this repository. To get the latest Compose and configuration files, pull the repository and recreate the containers that changed:
+
+```sh
+git pull
+docker compose -f docker-compose.simple-install.yml up -d
+```
+
+For Enterprise, add `-f docker-compose.simple-install.enterprise.yml` to the second command. `up -d` downloads only images that are missing, such as a new MySQL, Redis or Caddy version. Do not run `docker compose pull`: it also downloads a newer eramba image, and eramba must be updated one version at a time with the procedures in the guide.
+
+`.env` is part of this repository, and you changed it during the installation. If `git pull` stops with "Your local changes to the following files would be overwritten by merge: .env", keep a copy of your file, take the new one and copy your values back:
+
+```sh
+cp .env .env.local-backup
+git checkout -- .env
+git pull
+```
+
+Then copy your values (passwords, secrets, `PUBLIC_ADDRESS`, proxy and network settings) from `.env.local-backup` into the new `.env` and start the containers as above.
+
 ## Client IP addresses behind reverse proxies
 
-This configuration requires an Eramba image containing [the Apache client-IP fix](https://github.com/eramba/eramba/pull/6276) (3.31.1 or later). Both Community and Enterprise installations use the same configuration; the Enterprise Compose file inherits it.
+This configuration requires eramba 3.31.1 or later, which contains the Apache client-IP fix. Both Community and Enterprise installations use the same configuration; the Enterprise Compose file inherits it.
 
 The bundled request path is `client -> public_proxy (Caddy) -> eramba (Apache)`. **A fresh standard installation needs no proxy configuration:** Caddy has a reserved internal address and Apache automatically trusts that address. Caddy ignores incoming forwarded headers from untrusted clients.
 
