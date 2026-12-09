@@ -2,6 +2,12 @@ Welcome to eramba's official Github account, for Docker installs please review o
 
 The bundled files in `apache/ssl/` are a branded local development certificate intended only for local or simple demo installs. It is signed by a local development CA and will only be trusted on machines where that CA has been installed. Replace it with your own CA-issued certificate and private key for any real deployment.
 
+## Windows
+
+eramba runs on Linux. On Windows, use Docker Desktop with WSL 2 and clone this repository inside the WSL Linux file system (for example `~/eramba`), not on a Windows drive (`/mnt/c/...`). Files on a Windows drive lose their Linux permissions and line endings, so cron fails to start and MySQL ignores its configuration.
+
+If eramba already runs from a Windows drive: stop it with `docker compose down` (without `--volumes`), clone the repository inside WSL into a folder with the same name, copy your `.env` there and start it again. The same folder name keeps the same Compose project, so your data volumes are reused.
+
 Eramba and its MCP endpoint share the `PUBLIC_ADDRESS` origin. With the default configuration the application is available at `https://localhost:8443` and MCP at `https://localhost:8443/mcp`; issuer, resource, metadata, and OpenAPI URLs are derived automatically. Do not add separate public MCP URL variables.
 
 Before starting a real deployment, replace `OAUTH2_INTROSPECTION_CLIENT_SECRET` in `.env` with a unique random secret. `ERAMBA_MCP_IMAGE_TAG` defaults to the latest MCP image and can be pinned when required.
