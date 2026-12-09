@@ -4,7 +4,7 @@ The bundled files in `apache/ssl/` are a branded local development certificate i
 
 Eramba and its MCP endpoint share the `PUBLIC_ADDRESS` origin. With the default configuration the application is available at `https://localhost:8443` and MCP at `https://localhost:8443/mcp`; issuer, resource, metadata, and OpenAPI URLs are derived automatically. Do not add separate public MCP URL variables.
 
-Before starting a real deployment, replace `OAUTH2_INTROSPECTION_CLIENT_SECRET` in `.env` with a unique random secret. `ERAMBA_MCP_IMAGE_TAG` defaults to the latest MCP image and can be pinned when required.
+Before starting a real deployment, replace `OAUTH2_INTROSPECTION_CLIENT_SECRET` and `TRIGGER_RUNNER_SHARED_SECRET` in `.env` with unique random secrets, for example from `openssl rand -hex 32`. The values in this repository are the same for every installation. `ERAMBA_MCP_IMAGE_TAG` defaults to the latest MCP image and can be pinned when required.
 
 ## Client IP addresses behind reverse proxies
 
