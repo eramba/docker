@@ -19,7 +19,6 @@ run_in_cron_container() {
     --entrypoint /docker-cron-entrypoint.sh \
     -v "$REPOSITORY_ROOT/docker-cron-entrypoint.sh:/docker-cron-entrypoint.sh:ro" \
     -v "$REPOSITORY_ROOT/crontab/crontab:/etc/cron.d/eramba-crontab:ro" \
-    -v "$REPOSITORY_ROOT/.env:/var/www/docker.env:ro" \
     "$@"
 }
 
