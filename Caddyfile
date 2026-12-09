@@ -4,6 +4,9 @@
 		# actually connect to Caddy; Apache has its own TRUSTED_PROXIES list.
 		trusted_proxies static {$CADDY_TRUSTED_PROXIES}
 		trusted_proxies_strict
+		# Caddy 2.11.6+ limits request headers to 16 KiB. eramba uses long filter
+		# URLs (Apache allows 20000 characters), so keep the previous limit.
+		max_header_size 1MB
 	}
 }
 

@@ -2,13 +2,17 @@
 
 setup() {
   REPOSITORY_ROOT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+  # Test the Caddy image the simple install actually ships.
+  CADDY_IMAGE="$(awk '/^  public_proxy:/ { found = 1 } found && $1 == "image:" { print $2; exit }' \
+    "$REPOSITORY_ROOT/docker-compose.simple-install.yml")"
+  [ -n "$CADDY_IMAGE" ]
 }
 
 adapt_caddy() {
   docker run --rm --network none \
     -e "CADDY_TRUSTED_PROXIES=$1" \
     -v "$REPOSITORY_ROOT/Caddyfile:/etc/caddy/Caddyfile:ro" \
-    caddy:2.8-alpine caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile \
+    "$CADDY_IMAGE" caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile \
     2>"$BATS_TEST_TMPDIR/caddy.stderr"
 }
 
@@ -27,6 +31,7 @@ adapt_caddy() {
 }
 
 proxy_request() {
+  local path="${2:-/}"
   # Append a TLS echo backend to the production Caddyfile. Both ends run on
   # loopback in one network-isolated container; no ports are published.
   config="$BATS_TEST_TMPDIR/Caddyfile"
@@ -42,17 +47,20 @@ CADDY
   docker run --rm --network none \
     -e "CADDY_TRUSTED_PROXIES=$1" \
     -e ERAMBA_UPSTREAM=https://127.0.0.1:9443 \
+    -e "REQUEST_PATH=$path" \
+    -e "REQUEST_COOKIE=${3:-}" \
     -v "$config:/etc/caddy/Caddyfile:ro" \
     -v "$REPOSITORY_ROOT/apache/ssl/mycert.crt:/certs/mycert.crt:ro" \
     -v "$REPOSITORY_ROOT/apache/ssl/mycert.key:/certs/mycert.key:ro" \
-    --entrypoint sh caddy:2.8-alpine -ec '
+    --entrypoint sh "$CADDY_IMAGE" -ec '
       caddy run --config /etc/caddy/Caddyfile > /tmp/caddy.log 2>&1 &
       caddy_pid=$!
       trap "kill $caddy_pid" EXIT
       for attempt in $(seq 1 30); do
         if result=$(wget --no-check-certificate -qO- \
           --header="X-Forwarded-For: 1.2.3.4, 198.51.100.25" \
-          https://127.0.0.1/ 2>/dev/null); then
+          ${REQUEST_COOKIE:+"--header=Cookie: $REQUEST_COOKIE"} \
+          "https://127.0.0.1$REQUEST_PATH" 2>/dev/null); then
           printf "%s\n" "$result"
           exit 0
         fi
@@ -73,4 +81,14 @@ CADDY
   run proxy_request '127.0.0.1/32'
   [ "$status" -eq 0 ]
   [ "$output" = 'xff=1.2.3.4, 198.51.100.25, 127.0.0.1;client=198.51.100.25;proto=https' ]
+}
+
+@test "Caddy forwards a request line as long as Apache accepts" {
+  # Apache allows 20000 characters (LimitRequestLine in apache/vhost-ssl.conf)
+  # because eramba builds long filter URLs. Caddy must not reject them first,
+  # also with the usual session cookies on top.
+  run proxy_request '' "/?q=$(head -c 19900 /dev/zero | tr '\0' a)" \
+    "PHPSESSID=$(head -c 1500 /dev/zero | tr '\0' b)"
+  [ "$status" -eq 0 ]
+  [ "$output" = 'xff=127.0.0.1;client=127.0.0.1;proto=https' ]
 }

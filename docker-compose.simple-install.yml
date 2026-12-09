@@ -18,8 +18,10 @@ services:
       - host_access
   redis:
     container_name: redis
-    image: redis:7.4.2-alpine
+    image: redis:7.4.12-alpine
     restart: always
+    volumes:
+      - redis-data:/data
     networks:
       - app_internal
   eramba:
@@ -168,7 +170,7 @@ services:
   public_proxy:
     container_name: public_proxy
     restart: unless-stopped
-    image: caddy:2.8-alpine
+    image: caddy:2.11.9-alpine
     ports:
       - 8443:443
     volumes:
@@ -191,6 +193,7 @@ volumes:
   data:
   logs:
   db-data:
+  redis-data:
   trigger-logs:
   trigger-storage:
 networks:
