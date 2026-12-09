@@ -20,6 +20,8 @@ services:
     container_name: redis
     image: redis:7.4.12-alpine
     restart: always
+    volumes:
+      - redis-data:/data
     networks:
       - app_internal
   eramba:
@@ -191,6 +193,7 @@ volumes:
   data:
   logs:
   db-data:
+  redis-data:
   trigger-logs:
   trigger-storage:
 networks:
