@@ -2,12 +2,26 @@ services:
   mysql:
     container_name: mysql
     image: mysql:8.4.13-oracle
+    # Docker Desktop on Windows shows bind-mounted files as world-writable or
+    # without the executable bit. MySQL then ignores custom.cnf and skips the
+    # init scripts. Copy both in with safe permissions, then start MySQL with
+    # the image's own entrypoint.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        rm -f /etc/mysql/conf.d/*.cnf
+        cp /eramba-mysql/conf.d/*.cnf /etc/mysql/conf.d/
+        chmod 0644 /etc/mysql/conf.d/*.cnf
+        cp /eramba-mysql/entrypoint/* /docker-entrypoint-initdb.d/
+        chmod 0755 /docker-entrypoint-initdb.d/*
+        exec docker-entrypoint.sh "$$@"
+      - mysql-entrypoint
     command: ["mysqld", "--disable-log-bin"]
     restart: always
     volumes:
       - db-data:/var/lib/mysql
-      - ./mysql/conf.d:/etc/mysql/conf.d
-      - ./mysql/entrypoint:/docker-entrypoint-initdb.d
+      - ./mysql:/eramba-mysql:ro
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}
@@ -73,7 +87,8 @@ services:
     container_name: cron
     image: ghcr.io/eramba/eramba:latest
     command: ["cron", "-f"]
-    entrypoint: ["/docker-cron-entrypoint.sh"]
+    # Run through sh, so the script works without the executable bit.
+    entrypoint: ["/bin/sh", "/docker-cron-entrypoint.sh"]
     restart: always
     volumes:
       - data:/var/www/eramba/app/upgrade/data

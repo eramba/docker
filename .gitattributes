@@ -1,0 +1,3 @@
+# The containers run these files on Linux. Keep LF line endings in every
+# checkout, also on Windows with core.autocrlf=true.
+* text=auto eol=lf
