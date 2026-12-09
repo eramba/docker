@@ -22,6 +22,9 @@
 
 	handle {
 		reverse_proxy {$ERAMBA_UPSTREAM:https://eramba:443} {
+			# Caddy sends the upstream address as Host to HTTPS upstreams. Keep
+			# the public host and port, Apache builds redirects from it.
+			header_up Host {hostport}
 			transport http {
 				tls_insecure_skip_verify
 			}

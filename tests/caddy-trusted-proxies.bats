@@ -36,11 +36,13 @@ proxy_request() {
   # loopback in one network-isolated container; no ports are published.
   config="$BATS_TEST_TMPDIR/Caddyfile"
   cat "$REPOSITORY_ROOT/Caddyfile" > "$config"
-  cat >> "$config" <<'CADDY'
+  local default_format='xff={http.request.header.X-Forwarded-For};client={client_ip};proto={http.request.header.X-Forwarded-Proto};host={http.request.hostport}'
+  local format="${RESPONSE_FORMAT:-$default_format}"
+  cat >> "$config" <<CADDY
 
 :9443 {
 	tls /certs/mycert.crt /certs/mycert.key
-	respond "xff={http.request.header.X-Forwarded-For};client={client_ip};proto={http.request.header.X-Forwarded-Proto}"
+	respond "$format"
 }
 CADDY
 
@@ -71,24 +73,34 @@ CADDY
     '
 }
 
+@test "Apache receives the public host, not the upstream address" {
+  # Apache builds redirects (for example /eramba-assets) from the Host header.
+  run proxy_request ''
+  [ "$status" -eq 0 ]
+  [[ "$output" == *";host=127.0.0.1" ]]
+}
+
 @test "Caddy discards forged forwarded addresses from an untrusted caller" {
   run proxy_request ''
   [ "$status" -eq 0 ]
-  [ "$output" = 'xff=127.0.0.1;client=127.0.0.1;proto=https' ]
+  [ "$output" = 'xff=127.0.0.1;client=127.0.0.1;proto=https;host=127.0.0.1' ]
 }
 
 @test "Caddy preserves a trusted chain and resolves it from the right over HTTPS" {
   run proxy_request '127.0.0.1/32'
   [ "$status" -eq 0 ]
-  [ "$output" = 'xff=1.2.3.4, 198.51.100.25, 127.0.0.1;client=198.51.100.25;proto=https' ]
+  [ "$output" = 'xff=1.2.3.4, 198.51.100.25, 127.0.0.1;client=198.51.100.25;proto=https;host=127.0.0.1' ]
 }
 
 @test "Caddy forwards a request line as long as Apache accepts" {
   # Apache allows 20000 characters (LimitRequestLine in apache/vhost-ssl.conf)
   # because eramba builds long filter URLs. Caddy must not reject them first,
-  # also with the usual session cookies on top.
-  run proxy_request '' "/?q=$(head -c 19900 /dev/zero | tr '\0' a)" \
-    "PHPSESSID=$(head -c 1500 /dev/zero | tr '\0' b)"
+  # also with the usual session cookies on top, and must forward both intact.
+  local query cookie
+  query="q=$(head -c 19900 /dev/zero | tr '\0' a)"
+  cookie="PHPSESSID=$(head -c 1500 /dev/zero | tr '\0' b)"
+  RESPONSE_FORMAT='query={http.request.uri.query};cookie={http.request.header.Cookie}' \
+    run proxy_request '' "/?$query" "$cookie"
   [ "$status" -eq 0 ]
-  [ "$output" = 'xff=127.0.0.1;client=127.0.0.1;proto=https' ]
+  [ "$output" = "query=$query;cookie=$cookie" ]
 }
