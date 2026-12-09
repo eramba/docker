@@ -1,7 +1,7 @@
 services:
   mysql:
     container_name: mysql
-    image: mysql:8.4.3-oracle
+    image: mysql:8.4.13-oracle
     command: ["mysqld", "--disable-log-bin"]
     restart: always
     volumes:
