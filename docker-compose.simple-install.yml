@@ -172,7 +172,7 @@ services:
     restart: unless-stopped
     image: caddy:2.11.9-alpine
     ports:
-      - 8443:443
+      - "${ERAMBA_HOST_PORT:-8443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./apache/ssl/mycert.crt:/certs/mycert.crt:ro
