@@ -15,7 +15,6 @@ skip-name-resolve
 slow_query_log=1
 slow_query_log_file=/tmp/mysql-slow.log
 log_bin_trust_function_creators=OFF
-log_bin=OFF
 bind-address=0.0.0.0
 
 # performance config - uncomment if you need "performance_schema" monitoring
