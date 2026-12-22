@@ -16,24 +16,30 @@ Before starting a real deployment, replace `OAUTH2_INTROSPECTION_CLIENT_SECRET` 
 
 ## Updating these files
 
-The update procedures in the installation guide update eramba itself. They do not update the files in this repository. To get the latest Compose and configuration files, pull the repository and recreate the containers that changed:
+Most eramba updates do not need new files from this repository. Update them only when the release notes ask you to. The steps are in [Update the Docker Files](https://www.eramba.org/learning/courses/98#update-the-docker-files) in the installation guide.
 
-```sh
-git pull
-docker compose -f docker-compose.simple-install.yml up -d
-```
-
-For Enterprise, add `-f docker-compose.simple-install.enterprise.yml` to the second command. `up -d` downloads only images that are missing, such as a new MySQL, Redis or Caddy version. Do not run `docker compose pull`: it also downloads a newer eramba image, and eramba must be updated one version at a time with the procedures in the guide.
-
-`.env` is part of this repository, and you changed it during the installation. If `git pull` stops with "Your local changes to the following files would be overwritten by merge: .env", keep a copy of your file, take the new one and copy your values back:
+You changed some of these files during the installation, for example `.env`, so a plain `git pull` can stop with "Your local changes to the following files would be overwritten by merge". Save your changes first. eramba keeps running while you do this:
 
 ```sh
 cp .env .env.local-backup
-git checkout -- .env
-git pull
+git stash push -m "Local changes before update"
+git pull --ff-only
 ```
 
-Then copy your values (passwords, secrets, `PUBLIC_ADDRESS`, proxy and network settings) from `.env.local-backup` into the new `.env` and start the containers as above.
+Then put your settings back before you restart eramba:
+
+- Copy your values (passwords, secrets, `PUBLIC_ADDRESS`, proxy and network settings) from `.env.local-backup` into the new `.env`.
+- If you use your own certificate, restore it with `git checkout "stash@{0}" -- apache/ssl`.
+- If you changed anything else, for example the port, see your old changes with `git stash show -p` and make the ones you still need again.
+
+Finally, recreate the containers. For Enterprise, add `-f docker-compose.simple-install.enterprise.yml` after the first file in both commands:
+
+```sh
+docker compose -f docker-compose.simple-install.yml down
+docker compose -f docker-compose.simple-install.yml up -d
+```
+
+Do not add `--volumes` to `down`: it deletes your data. Do not run `docker compose pull`: it also downloads a newer eramba image, and eramba must be updated one version at a time with the procedures in the guide.
 
 ## Client IP addresses behind reverse proxies
 
